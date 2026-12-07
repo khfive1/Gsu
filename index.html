@@ -2,472 +2,307 @@ html
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>무료 표준 재무제표 생성기 (법인 · 개인사업자 · 개인)</title>
-  <style>
-    :root {
-      --primary: #1e3a8a;
-      --primary-light: #eff6ff;
-      --border: #cbd5e1;
-      --text: #1e293b;
-      --bg: #f8fafc;
-      --danger: #dc2626;
-      --success: #16a34a;
-    }
-    * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-    body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); }
-    .container { max-width: 1280px; margin: 0 auto; }
-    
-    /* 헤더 및 컨트롤 패널 */
-    header { background: #fff; padding: 20px 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
-    header h1 { margin: 0 0 8px 0; font-size: 22px; color: var(--primary); }
-    header p { margin: 0 0 16px 0; font-size: 14px; color: #64748b; }
-    
-    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; border-top: 1px solid #e2e8f0; padding-top: 16px; }
-    .user-type-group { display: flex; gap: 8px; }
-    .type-btn { padding: 8px 16px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; transition: all 0.2s; }
-    .type-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    
-    .meta-inputs { display: flex; gap: 10px; flex-wrap: wrap; }
-    .meta-inputs input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
-    
-    .action-btns { display: flex; gap: 8px; }
-    .btn { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; }
-    .btn-print { background: var(--primary); color: #fff; }
-    .btn-csv { background: #0f766e; color: #fff; }
-    .btn-reset { background: #e2e8f0; color: #334155; }
-
-    /* 대차평균 알림 배너 */
-    .balance-status { padding: 12px 20px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
-    .status-ok { background: #dcfce7; color: var(--success); border: 1px solid #86efac; }
-    .status-err { background: #fee2e2; color: var(--danger); border: 1px solid #fca5a5; }
-
-    /* 메인 2단 그리드 */
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
-
-    .sheet { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    .sheet-header { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px; }
-    .sheet-header h2 { margin: 0 0 6px 0; font-size: 20px; letter-spacing: 2px; }
-    .sheet-meta { display: flex; justify-content: space-between; font-size: 13px; color: #475569; }
-
-    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    th, td { border: 1px solid var(--border); padding: 7px 10px; }
-    th { background: #f1f5f9; font-weight: 700; text-align: center; }
-    
-    .cat-1 { background: #e2e8f0; font-weight: 700; }
-    .cat-2 { background: #f8fafc; font-weight: 700; padding-left: 16px; }
-    .item-row td:first-child { padding-left: 28px; }
-    .subtotal { background: var(--primary-light); font-weight: 700; color: var(--primary); }
-    .total-row { background: #1e293b; color: #fff; font-weight: 700; font-size: 14px; }
-    
-    .num-cell { text-align: right; font-variant-numeric: tabular-nums; width: 150px; }
-    input.num-input { width: 100%; border: none; background: transparent; text-align: right; font-size: 13.5px; font-variant-numeric: tabular-nums; outline: none; color: #0f172a; }
-    input.num-input:focus { background: #fef9c3; border-radius: 3px; }
-
-    /* 인쇄 스타일 (PDF 변환용) */
-    @media print {
-      body { background: #fff; padding: 0; }
-      header, .balance-status { display: none !important; }
-      .grid { display: block; }
-      .sheet { box-shadow: none; padding: 0; page-break-after: always; }
-      .sheet:last-child { page-break-after: auto; }
-      input.num-input { color: #000; }
-    }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 표준재무제표 자동 생성기</title>
+  <script src="https://tailwindcss.com"></script>
+  <!-- 엑셀 파싱 라이브러리 (SheetJS) -->
+  <script src="https://sheetjs.com"></script>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-800">
 
-<div class="container">
-  <header>
-    <h1>표준 재무제표 무료 생성기</h1>
-    <p>국세청 표준재무상태표 및 표준손익계산서 양식을 준수하며, 입력된 데이터는 서버에 저장되지 않고 브라우저에서만 처리됩니다.</p>
-    <div class="controls">
-      <div class="user-type-group">
-        <button class="type-btn active" onclick="setUserType('corp')">법인사업자</button>
-        <button class="type-btn" onclick="setUserType('indiv_biz')">개인사업자</button>
-        <button class="type-btn" onclick="setUserType('personal')">순수개인 (가계/자산)</button>
-      </div>
-      <div class="meta-inputs">
-        
-        <input type="text" id="periodText" placeholder="기준일 / 회계기간" value="제 1 기 (2026.01.01 ~ 2026.12.31)" oninput="updateMeta()">
-      </div>
-      <div class="action-btns">
-        <button class="btn btn-reset" onclick="resetInputs()">초기화</button>
-        <button class="btn btn-csv" onclick="exportCSV()">엑셀(CSV) 저장</button>
-        <button class="btn btn-print" onclick="window.print()">PDF 저장 / 인쇄</button>
-      </div>
+  <!-- 1. 로그인 및 API 키 설정 화면 -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-2xl shadow-md w-full max-w-md border">
+      <h1 class="text-2xl font-bold text-slate-900 mb-2">AI 표준재무제표 자동 생성기</h1>
+      <p class="text-sm text-slate-500 mb-6">국세청 표준재무상태표·표준손익계산서 기준</p>
+      
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">사용자 이메일 (로그인)</label>
+          <input type="email" id="user-email" required placeholder="ceo@company.co.kr"
+            class="w-full border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Gemini API Key (AI 자동 분류용)</label>
+          <input type="password" id="api-key" required placeholder="AIzaSy..."
+            class="w-full border rounded-lg px-3 py-2 text-sm" />
+          <p class="text-[11px] text-slate-400 mt-1">* 키는 서버로 전송되지 않고 내 브라우저에만 안전하게 저장됩니다.</p>
+        </div>
+        <button type="submit" class="w-full bg-blue-600 text-white py-2.5 rounded-lg font-semibold hover:bg-blue-700">
+          로그인 및 장부 작성 시작
+        </button>
+      </form>
     </div>
-  </header>
-
-  <div id="balanceAlert" class="balance-status status-ok">
-    <span id="balanceMsg">✓ 대차평균의 원리 일치: 자산 총계와 부채 및 자본 총계가 일치합니다.</span>
-    <span id="balanceDiff">차액: 0 원</span>
   </div>
 
-  <div class="grid">
-    <!-- 재무상태표 -->
-    <div class="sheet">
-      <div class="sheet-header">
-        <h2 id="bsTitle">표 준 재 무 상 태 표</h2>
-        <div class="sheet-meta">
-          <span id="bsEntity">기업명: (주)샘플기업</span>
-          <span id="bsPeriod">제 1 기 (2026.12.31 현재)</span>
-          <span>(단위: 원)</span>
-        </div>
+  <!-- 2. 메인 대시보드 화면 -->
+  <div id="dashboard-screen" class="hidden max-w-7xl mx-auto p-6">
+    <header class="flex justify-between items-center pb-5 border-b mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">표준재무제표 자동 작성 시스템</h1>
+        <p id="welcome-text" class="text-xs text-slate-500"></p>
       </div>
-      <table id="bsTable">
-        <thead>
-          <tr>
-            <th>계 정 과 목</th>
-            <th>금 액</th>
-          </tr>
-        </thead>
-        <tbody id="bsBody"></tbody>
-      </table>
+      <button onclick="logout()" class="text-sm text-slate-500 hover:underline">로그아웃</button>
+    </header>
+
+    <!-- 업로드 영역 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <label class="border-2 border-dashed border-blue-300 bg-blue-50/50 rounded-xl p-5 cursor-pointer hover:bg-blue-50">
+        <div class="font-semibold text-blue-900 mb-1">📊 거래내역 엑셀 업로드 (.xlsx, .xls, .csv)</div>
+        <p class="text-xs text-slate-600 mb-3">은행 입출금·카드 내역을 올리면 표준 계정과목으로 자동 분개됩니다.</p>
+        <input type="file" id="excel-input" accept=".xlsx,.xls,.csv" class="text-sm" />
+      </label>
+
+      <label class="border-2 border-dashed border-emerald-300 bg-emerald-50/50 rounded-xl p-5 cursor-pointer hover:bg-emerald-50">
+        <div class="font-semibold text-emerald-900 mb-1">📸 영수증 사진 촬영 / 업로드</div>
+        <p class="text-xs text-slate-600 mb-3">영수증을 찍어 올리면 AI가 날짜·금액·계정과목을 자동 분류합니다.</p>
+        <input type="file" id="receipt-input" accept="image/*" capture="environment" class="text-sm" />
+      </label>
     </div>
 
-    <!-- 손익계산서 -->
-    <div class="sheet">
-      <div class="sheet-header">
-        <h2 id="isTitle">표 준 손 익 계 산 서</h2>
-        <div class="sheet-meta">
-          <span id="isEntity">기업명: (주)샘플기업</span>
-          <span id="isPeriod">제 1 기 (2026.01.01 ~ 2026.12.31)</span>
-          <span>(단위: 원)</span>
+    <div id="loading" class="hidden text-center py-4 bg-blue-100 text-blue-800 rounded-lg font-semibold mb-6">
+      AI가 국세청 표준 계정과목을 분석하여 분개 중입니다... 잠시만 기다려주세요.
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- 좌측: 자동 분개장 -->
+      <div class="lg:col-span-7 bg-white border rounded-xl p-5 shadow-sm">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="font-bold text-lg">자동 생성된 분개장 (<span id="entry-count">0</span>건)</h2>
+          <button onclick="clearData()" class="text-xs text-rose-600 hover:underline">데이터 초기화</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-2.5">일자</th>
+                <th class="p-2.5">거래처/적요</th>
+                <th class="p-2.5">차변</th>
+                <th class="p-2.5">대변</th>
+                <th class="p-2.5 text-right">금액</th>
+              </tr>
+            </thead>
+            <tbody id="journal-tbody"></tbody>
+          </table>
         </div>
       </div>
-      <table id="isTable">
-        <thead>
-          <tr>
-            <th>계 정 과 목</th>
-            <th>금 액</th>
-          </tr>
-        </thead>
-        <tbody id="isBody"></tbody>
-      </table>
+
+      <!-- 우측: 표준손익계산서 / 표준재무상태표 -->
+      <div class="lg:col-span-5 bg-white border rounded-xl p-5 shadow-sm">
+        <div class="flex gap-2 mb-5">
+          <button id="tab-is" onclick="switchTab('IS')" class="flex-1 py-2 rounded-lg text-sm font-bold bg-slate-900 text-white">
+            표준손익계산서
+          </button>
+          <button id="tab-bs" onclick="switchTab('BS')" class="flex-1 py-2 rounded-lg text-sm font-bold bg-slate-100 text-slate-700">
+            표준재무상태표
+          </button>
+        </div>
+        <div id="statement-view" class="text-sm">
+          <p class="text-slate-400 text-center py-10">엑셀이나 영수증을 업로드하면 재무제표가 자동 작성됩니다.</p>
+        </div>
+      </div>
     </div>
   </div>
-</div>
 
-<script>
-  let currentType = 'corp';
-  let values = {};
+  <script>
+    // 국세청 표준 계정과목 마스터
+    const STANDARD_ACCOUNTS = {
+      "재무상태표": {
+        "자산": { "101": "현금및현금성자산", "103": "보통예금", "108": "외상매출금", "146": "상품", "201": "비품" },
+        "부채": { "251": "외상매입금", "253": "미지급금(법인카드)", "260": "단기차입금" },
+        "자본": { "331": "자본금", "375": "이익잉여금" }
+      },
+      "손익계산서": {
+        "매출": { "401": "상품매출", "404": "서비스매출" },
+        "매출원가": { "451": "상품매출원가" },
+        "판매비와관리비": {
+          "801": "급여", "811": "복리후생비", "812": "여비교통비", "813": "접대비",
+          "814": "통신비", "819": "임차료", "830": "소모품비", "831": "지급수수료", "833": "광고선전비"
+        }
+      }
+    };
 
-  // 사용자 유형별 계정과목 템플릿 (국세청 표준양식 기반)
-  const schemas = {
-    corp: {
-      bsTitle: "표 준 재 무 상 태 표",
-      isTitle: "표 준 손 익 계 산 서",
-      entityLabel: "법인명",
-      bs: [
-        { type: 'cat1', label: 'Ⅰ. 자 산' },
-        { type: 'cat2', label: '1. 유동자산' },
-        { id: 'cash', label: '현금 및 현금성자산' },
-        { id: 'short_fin', label: '단기금융상품' },
-        { id: 'ar', label: '매출채권 (외상매출금·받을어음)' },
-        { id: 'inventory', label: '재고자산 (상품·제품·원재료)' },
-        { id: 'other_ca', label: '기타유동자산 (선급금·미수금 등)' },
-        { type: 'sub', id: 'sum_ca', label: '유동자산 합계' },
-        { type: 'cat2', label: '2. 비유동자산' },
-        { id: 'lt_fin', label: '투자자산 (장기금융상품·지분증권)' },
-        { id: 'tangible', label: '유형자산 (토지·건물·기계·차량·비품)' },
-        { id: 'intangible', label: '무형자산 (산업재산권·소프트웨어 등)' },
-        { id: 'deposit', label: '기타비유동자산 (임차보증금 등)' },
-        { type: 'sub', id: 'sum_nca', label: '비유동자산 합계' },
-        { type: 'total', id: 'total_assets', label: '자 산 총 계' },
+    let entries = JSON.parse(localStorage.getItem("gsu_entries") || "[]");
+    let currentTab = "IS";
 
-        { type: 'cat1', label: 'Ⅱ. 부 채' },
-        { type: 'cat2', label: '1. 유동부채' },
-        { id: 'ap', label: '매입채무 (외상매입금·지급어음)' },
-        { id: 'st_debt', label: '단기차입금' },
-        { id: 'other_cl', label: '기타유동부채 (미지급금·예수금·선수금)' },
-        { type: 'sub', id: 'sum_cl', label: '유동부채 합계' },
-        { type: 'cat2', label: '2. 비유동부채' },
-        { id: 'lt_debt', label: '장기차입금 및 사채' },
-        { id: 'severance', label: '퇴직급여충당부채 및 기타비유동부채' },
-        { type: 'sub', id: 'sum_ncl', label: '비유동부채 합계' },
-        { type: 'sub', id: 'total_liab', label: '부 채 총 계' },
+    // 초기 로그인 상태 체크
+    window.onload = () => {
+      const savedEmail = localStorage.getItem("gsu_email");
+      const savedKey = localStorage.getItem("gsu_apikey");
+      if (savedEmail && savedKey) {
+        showDashboard(savedEmail);
+      }
+    };
 
-        { type: 'cat1', label: 'Ⅲ. 자 본' },
-        { id: 'capital_stock', label: '자본금' },
-        { id: 'capital_surplus', label: '자본잉여금 (주식발행초과금 등)' },
-        { id: 'capital_adj', label: '자본조정 및 기타포괄손익누계액' },
-        { id: 'retained_earnings', label: '이익잉여금 (당기순이익 포함)' },
-        { type: 'sub', id: 'total_equity', label: '자 본 총 계' },
-        { type: 'total', id: 'total_liab_eq', label: '부 채 와 자 본 총 계' }
-      ],
-      is: [
-        { id: 'revenue', label: 'Ⅰ. 매출액 (상품·제품·용역매출)' },
-        { id: 'cogs', label: 'Ⅱ. 매출원가' },
-        { type: 'sub', id: 'gross_profit', label: 'Ⅲ. 매출총이익 (Ⅰ - Ⅱ)' },
-        { type: 'cat2', label: 'Ⅳ. 판매비와 관리비' },
-        { id: 'salary', label: '급여 · 퇴직급여 · 복리후생비' },
-        { id: 'rent_util', label: '임차료 · 수도광열비 · 통신비' },
-        { id: 'tax_fee', label: '세금과공과 · 지급수수료 · 보험료' },
-        { id: 'depreciation', label: '감가상각비 · 무형자산상각비' },
-        { id: 'other_sga', label: '접대비 · 광고선전비 · 여비교통비 · 기타판관비' },
-        { type: 'sub', id: 'sum_sga', label: '판매비와 관리비 합계' },
-        { type: 'sub', id: 'op_income', label: 'Ⅴ. 영업이익 (Ⅲ - Ⅳ)' },
-        { id: 'non_op_inc', label: 'Ⅵ. 영업외수익 (이자수익·잡이익 등)' },
-        { id: 'non_op_exp', label: 'Ⅶ. 영업외비용 (이자비용·잡손실 등)' },
-        { type: 'sub', id: 'ebt', label: 'Ⅷ. 법인세차감전순이익 (Ⅴ + Ⅵ - Ⅶ)' },
-        { id: 'tax', label: 'Ⅸ. 법인세비용' },
-        { type: 'total', id: 'net_income', label: 'Ⅹ. 당 기 순 이 익 (Ⅷ - Ⅸ)' }
-      ]
-    },
-    indiv_biz: {
-      bsTitle: "표 준 재 무 상 태 표 (개인사업자)",
-      isTitle: "표 준 손 익 계 산 서 (개인사업자)",
-      entityLabel: "상호명",
-      bs: [
-        { type: 'cat1', label: 'Ⅰ. 자 산' },
-        { type: 'cat2', label: '1. 유동자산' },
-        { id: 'cash', label: '현금 및 보통예금' },
-        { id: 'short_fin', label: '단기금융상품' },
-        { id: 'ar', label: '매출채권 (외상매출금·받을어음)' },
+    document.getElementById("login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("user-email").value;
+      const key = document.getElementById("api-key").value;
+      localStorage.setItem("gsu_email", email);
+      localStorage.setItem("gsu_apikey", key);
+      showDashboard(email);
+    });
+
+    function showDashboard(email) {
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("dashboard-screen").classList.remove("hidden");
+      document.getElementById("welcome-text").innerText = `접속 계정: ${email}`;
+      renderAll();
+    }
+
+    function logout() {
+      localStorage.removeItem("gsu_email");
+      location.reload();
+    }
+
+    function clearData() {
+      if (confirm("저장된 분개 내역을 모두 초기화할까요?")) {
+        entries = [];
+        localStorage.setItem("gsu_entries", "[]");
+        renderAll();
+      }
+    }
+
+    // Gemini API 호출 공통 함수
+    async function callGemini(parts) {
+      const apiKey = localStorage.getItem("gsu_apikey");
+      const url = `https://googleapis.com{apiKey}`;
+      
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.1
+          }
+        })
+      });
+
+      if (!res.ok) throw new Error("API 호출 실패 (API 키를 확인하세요)");
+      const data = await res.json();
+      const text = data.candidates[0].content.parts[0].text;
+      return JSON.parse(text);
+    }
+
+    function getPrompt(contextText) {
+      return `당신은 한국 세무 전문가입니다. 거래 내역을 분석하여 반드시 [표준 계정과목 마스터]에 있는 코드와 계정명으로 복식부기 분개하세요.
+반드시 아래 JSON 배열 형식으로만 응답하세요:
+[{"date":"YYYY-MM-DD","vendor":"거래처","description":"적요","amount":10000,"debit_code":"811","debit_name":"복리후생비","credit_code":"253","credit_name":"미지급금(법인카드)"}]
+
+[규칙]
+- 비용 지출: 차변=해당 비용/자산, 대변="103 보통예금" 또는 "253 미지급금(법인카드)"
+- 매출 입금: 차변="103 보통예금", 대변="401 상품매출" 또는 "404 서비스매출"
+- amount는 숫자(정수)만 입력
+
+[표준 계정과목 마스터]
+${JSON.stringify(STANDARD_ACCOUNTS)}
+
+[데이터]
+${contextText}`;
+    }
+
+    // 엑셀 업로드 처리
+    document.getElementById("excel-input").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById("loading").classList.remove("hidden");
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer);
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet).slice(0, 40);
+
+        const result = await callGemini([{ text: getPrompt(JSON.stringify(rows)) }]);
+        entries = [...entries, ...result];
+        localStorage.setItem("gsu_entries", JSON.stringify(entries));
+        renderAll();
+      } catch (err) {
+        alert("엑셀 분석 오류: " + err.message);
+      } finally {
+        document.getElementById("loading").classList.add("hidden");
+        e.target.value = "";
+      }
+    });
+
+    // 영수증 사진 업로드 처리
+    document.getElementById("receipt-input").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById("loading").classList.remove("hidden");
+
+      try {
+        const base64 = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(",")[1]);
+          reader.readAsDataURL(file);
+        });
+
+        const result = await callGemini([
+          { text: getPrompt("첨부된 영수증 사진의 날짜, 가맹점, 품목, 총 결제금액을 추출하여 분개하세요.") },
+          { inlineData: { mimeType: file.type, data: base64 } }
+        ]);
+        entries = [...entries, ...result];
+        localStorage.setItem("gsu_entries", JSON.stringify(entries));
+        renderAll();
+      } catch (err) {
+        alert("영수증 인식 오류: " + err.message);
+      } finally {
+        document.getElementById("loading").classList.add("hidden");
+        e.target.value = "";
+      }
+    });
+
+    function switchTab(tab) {
 코드를 사용할 때는 주의가 필요합니다.
-{ id: 'inventory', label: '재고자산 (상품·제품·원재료)' },
-{ id: 'other_ca', label: '기타유동자산 (선급금·미수금 등)' },
-{ type: 'sub', id: 'sum_ca', label: '유동자산 합계' },
-{ type: 'cat2', label: '2. 비유동자산' },
-{ id: 'lt_fin', label: '투자자산' },
-{ id: 'tangible', label: '유형자산 (사업용 토지·건물·차량·비품)' },
-{ id: 'intangible', label: '무형자산 (권리금·소프트웨어 등)' },
-{ id: 'deposit', label: '기타비유동자산 (사업장 임차보증금 등)' },
-{ type: 'sub', id: 'sum_nca', label: '비유동자산 합계' },
-{ type: 'total', id: 'total_assets', label: '자 산 총 계' },
-{ type: 'cat1', label: 'Ⅱ. 부 채' },
-{ type: 'cat2', label: '1. 유동부채' },
-{ id: 'ap', label: '매입채무 (외상매입금·지급어음)' },
-{ id: 'st_debt', label: '단기차입금 (사업자 마이너스통장 등)' },
-{ id: 'other_cl', label: '기타유동부채 (미지급금·부가세예수금 등)' },
-{ type: 'sub', id: 'sum_cl', label: '유동부채 합계' },
-{ type: 'cat2', label: '2. 비유동부채' },
-{ id: 'lt_debt', label: '장기차입금 (사업자 시설·운전자금대출)' },
-{ id: 'severance', label: '퇴직급여충당부채 및 기타비유동부채' },
-{ type: 'sub', id: 'sum_ncl', label: '비유동부채 합계' },
-{ type: 'sub', id: 'total_liab', label: '부 채 총 계' },
-{ type: 'cat1', label: 'Ⅲ. 자 본' },
-{ id: 'capital_stock', label: '자본금 (기초자본금 + 추가출자액)' },
-{ id: 'capital_adj', label: '인출금 (가계생활비 등 사업외 인출액, 음수 입력)' },
-{ id: 'retained_earnings', label: '당기순이익 (손익계산서 반영)' },
-{ type: 'sub', id: 'total_equity', label: '자 본 총 계' },
-{ type: 'total', id: 'total_liab_eq', label: '부 채 와 자 본 총 계' }
-],
-is: [
-{ id: 'revenue', label: 'Ⅰ. 매출액 (총수입금액)' },
-{ id: 'cogs', label: 'Ⅱ. 매출원가 (기초재고 + 당기매입 - 기말재고)' },
-{ type: 'sub', id: 'gross_profit', label: 'Ⅲ. 매출총이익 (Ⅰ - Ⅱ)' },
-{ type: 'cat2', label: 'Ⅳ. 판매비와 관리비 (필요경비)' },
-{ id: 'salary', label: '직원급여 · 퇴직급여 · 4대보험(사업주부담)' },
-{ id: 'rent_util', label: '사업장 임차료 · 관리비 · 전기·수도·통신비' },
-{ id: 'tax_fee', label: '세금과공과 · 지급수수료 · 카드수수료' },
-{ id: 'depreciation', label: '감가상각비' },
-{ id: 'other_sga', label: '접대비 · 광고선전비 · 차량유지비 · 소모품비' },
-{ type: 'sub', id: 'sum_sga', label: '판매비와 관리비 합계' },
-{ type: 'sub', id: 'op_income', label: 'Ⅴ. 영업이익 (Ⅲ - Ⅳ)' },
-{ id: 'non_op_inc', label: 'Ⅵ. 영업외수익 (사업용계좌 이자·지원금 등)' },
-{ id: 'non_op_exp', label: 'Ⅶ. 영업외비용 (사업용대출 이자비용 등)' },
-{ type: 'sub', id: 'ebt', label: 'Ⅷ. 소득세차감전순이익 (Ⅴ + Ⅵ - Ⅶ)' },
-{ id: 'tax', label: 'Ⅸ. 종합소득세 등 (개인사업자는 보통 0원 처리)' },
-{ type: 'total', id: 'net_income', label: 'Ⅹ. 당 기 순 이 익 (Ⅷ - Ⅸ)' }
-]
-},
-personal: {
-bsTitle: "개 인 재 무 상 태 표 (순자산 현황)",
-isTitle: "개 인 손 익 계 산 서 (수입·지출)",
-entityLabel: "성명",
-bs: [
-{ type: 'cat1', label: 'Ⅰ. 자 산' },
-{ type: 'cat2', label: '1. 유동자산 (현금성·단기금융)' },
-{ id: 'cash', label: '현금 및 입출금통장 잔액' },
-{ id: 'short_fin', label: '예금 · 적금 · CMA · 파킹통장' },
-{ id: 'ar', label: '단기 대여금 및 미수금' },
-{ id: 'other_ca', label: '기타 유동자산' },
-{ type: 'sub', id: 'sum_ca', label: '유동자산 합계' },
-{ type: 'cat2', label: '2. 비유동자산 (투자·부동산)' },
-{ id: 'lt_fin', label: '금융투자자산 (주식·ETF·펀드·채권·코인)' },
-{ id: 'tangible', label: '실물자산 (자가 부동산·자동차·귀금속)' },
-{ id: 'deposit', label: '임차보증금 (전세·월세 보증금)' },
-{ id: 'intangible', label: '연금자산 (연금저축·IRP·퇴직연금 평가액)' },
-{ type: 'sub', id: 'sum_nca', label: '비유동자산 합계' },
-{ type: 'total', id: 'total_assets', label: '자 산 총 계' },
-{ type: 'cat1', label: 'Ⅱ. 부 채' },
-{ type: 'cat2', label: '1. 유동부채 (1년 내 상환)' },
-{ id: 'ap', label: '신용카드 미결제액 (할부 포함)' },
-{ id: 'st_debt', label: '마이너스통장 및 단기신용대출' },
-{ id: 'other_cl', label: '기타 단기부채' },
-{ type: 'sub', id: 'sum_cl', label: '유동부채 합계' },
-{ type: 'cat2', label: '2. 비유동부채 (장기 대출)' },
-{ id: 'lt_debt', label: '주택담보대출 · 전세자금대출 · 장기신용대출' },
-{ id: 'severance', label: '학자금대출 · 자동차할부 · 기타장기부채' },
-{ type: 'sub', id: 'sum_ncl', label: '비유동부채 합계' },
-{ type: 'sub', id: 'total_liab', label: '부 채 총 계' },
-{ type: 'cat1', label: 'Ⅲ. 순 자 산 (자본)' },
-{ id: 'capital_stock', label: '기초 순자산 (연초/기준시점 순자산)' },
-{ id: 'retained_earnings', label: '당기 순저축액 (수입 - 지출)' },
-{ id: 'capital_adj', label: '자산가치 평가손익 (부동산·주식 시세변동 등)' },
-{ type: 'sub', id: 'total_equity', label: '순 자 산 총 계 (자산 - 부채)' },
-{ type: 'total', id: 'total_liab_eq', label: '부 채 와 순 자 산 총 계' }
-],
-is: [
-{ id: 'revenue', label: 'Ⅰ. 근로·사업 수입 (세전 급여·상여·부업수입)' },
-{ id: 'cogs', label: 'Ⅱ. 수입 직접비용 (업무관련 필수지출, 보통 0원)' },
-{ type: 'sub', id: 'gross_profit', label: 'Ⅲ. 순수입 소계 (Ⅰ - Ⅱ)' },
-{ type: 'cat2', label: 'Ⅳ. 정기 생활지출 (가계비)' },
-{ id: 'salary', label: '식비 · 외식비 · 카페 · 생필품' },
-{ id: 'rent_util', label: '주거비 (월세·관리비·공과금·통신비)' },
-{ id: 'tax_fee', label: '보험료 · 교통비 · 차량유지비' },
-{ id: 'depreciation', label: '의료비 · 교육비 · 자기계발비' },
-{ id: 'other_sga', label: '의류·미용 · 문화·여가 · 경조사비 · 기타지출' },
-{ type: 'sub', id: 'sum_sga', label: '정기 생활지출 합계' },
-{ type: 'sub', id: 'op_income', label: 'Ⅴ. 경상 수지 (Ⅲ - Ⅳ)' },
-{ id: 'non_op_inc', label: 'Ⅵ. 금융·기타수입 (이자·배당금·양도차익·용돈)' },
-{ id: 'non_op_exp', label: 'Ⅶ. 금융·비정기지출 (대출이자·투자손실 등)' },
-{ type: 'sub', id: 'ebt', label: 'Ⅷ. 세전 순저축액 (Ⅴ + Ⅵ - Ⅶ)' },
-{ id: 'tax', label: 'Ⅸ. 세금 및 4대보험 (근로소득세·건보료·국민연금)' },
-{ type: 'total', id: 'net_income', label: 'Ⅹ. 당 기 순 저 축 액 (Ⅷ - Ⅸ)' }
-]
+currentTab = tab;
+document.getElementById("tab-is").className = tab === "IS" ? "flex-1 py-2 rounded-lg text-sm font-bold bg-slate-900 text-white" : "flex-1 py-2 rounded-lg text-sm font-bold bg-slate-100 text-slate-700";
+document.getElementById("tab-bs").className = tab === "BS" ? "flex-1 py-2 rounded-lg text-sm font-bold bg-slate-900 text-white" : "flex-1 py-2 rounded-lg text-sm font-bold bg-slate-100 text-slate-700";
+renderStatements();
 }
-};
-function setUserType(type) {
-currentType = type;
-document.querySelectorAll('.type-btn').forEach((btn, idx) => {
-btn.classList.toggle('active', ['corp', 'indiv_biz', 'personal'][idx] === type);
+function renderAll() {
+document.getElementById("entry-count").innerText = entries.length;
+const tbody = document.getElementById("journal-tbody");
+tbody.innerHTML = entries.map(item => `
+${item.date}
+\({item.vendor} <span class="text-xs text-slate-400">(\){item.description})${item.debit_name}${item.credit_name}${Number(item.amount).toLocaleString()}원`).join("");
+renderStatements();
+}
+function renderStatements() {
+const container = document.getElementById("statement-view");
+if (entries.length === 0) {
+container.innerHTML = <p class="text-slate-400 text-center py-10">엑셀이나 영수증을 업로드하면 재무제표가 자동 작성됩니다.</p>;
+return;
+}
+const balances = {};
+entries.forEach(e => {
+const dKey = ${e.debit_code}_${e.debit_name};
+const cKey = ${e.credit_code}_${e.credit_name};
+balances[dKey] = (balances[dKey] || 0) + Number(e.amount);
+balances[cKey] = (balances[cKey] || 0) - Number(e.amount);
 });
-const defaultNames = { corp: '(주)샘플기업', indiv_biz: '샘플상회', personal: '홍길동' };
-document.getElementById('entityName').value = defaultNames[type];
-renderTables();
-updateMeta();
-calculate();
-}
-function updateMeta() {
-const schema = schemas[currentType];
-const name = document.getElementById('entityName').value || '-';
-const period = document.getElementById('periodText').value || '-';
-document.getElementById('bsTitle').innerText = schema.bsTitle;
-document.getElementById('isTitle').innerText = schema.isTitle;
-document.getElementById('bsEntity').innerText = ${schema.entityLabel}: ${name};
-document.getElementById('isEntity').innerText = ${schema.entityLabel}: ${name};
-document.getElementById('bsPeriod').innerText = period;
-document.getElementById('isPeriod').innerText = period;
-}
-function renderTables() {
-const schema = schemas[currentType];
-document.getElementById('bsBody').innerHTML = buildRows(schema.bs);
-document.getElementById('isBody').innerHTML = buildRows(schema.is);
-}
-function buildRows(rows) {
-return rows.map(row => {
-if (row.type === 'cat1') {
-return <tr class="cat-1"><td colspan="2">${row.label}</td></tr>;
-}
-if (row.type === 'cat2') {
-return <tr class="cat-2"><td colspan="2">${row.label}</td></tr>;
-}
-if (row.type === 'sub' || row.type === 'total') {
-const cls = row.type === 'total' ? 'total-row' : 'subtotal';
-return <tr class="${cls}"><td>${row.label}</td><td class="num-cell" id="cell_${row.id}">0</td></tr>;
-}
-const val = values[row.id] !== undefined ? formatNum(values[row.id]) : '';
-return `
-${row.label}
-`;
-}).join('');
-}
-function handleInput(id, el) {
-const raw = el.value.replace(/[^0-9-]/g, '');
-const num = parseInt(raw, 10) || 0;
-values[id] = num;
-el.value = raw === '' || raw === '-' ? raw : formatNum(num);
-calculate();
-}
-function getVal(id) {
-return values[id] || 0;
-}
-function setCell(id, val) {
-const el = document.getElementById(cell_${id});
-if (el) el.innerText = formatNum(val);
-}
-function formatNum(num) {
-return num.toLocaleString('ko-KR');
-}
-function calculate() {
-// 1. 손익계산서 계산
-const revenue = getVal('revenue');
-const cogs = getVal('cogs');
-const gross_profit = revenue - cogs;
-const sum_sga = getVal('salary') + getVal('rent_util') + getVal('tax_fee') + getVal('depreciation') + getVal('other_sga');
-const op_income = gross_profit - sum_sga;
-const ebt = op_income + getVal('non_op_inc') - getVal('non_op_exp');
-const net_income = ebt - getVal('tax');
-setCell('gross_profit', gross_profit);
-setCell('sum_sga', sum_sga);
-setCell('op_income', op_income);
-setCell('ebt', ebt);
-setCell('net_income', net_income);
-// 2. 재무상태표 계산
-const sum_ca = getVal('cash') + getVal('short_fin') + getVal('ar') + getVal('inventory') + getVal('other_ca');
-const sum_nca = getVal('lt_fin') + getVal('tangible') + getVal('intangible') + getVal('deposit');
-const total_assets = sum_ca + sum_nca;
-const sum_cl = getVal('ap') + getVal('st_debt') + getVal('other_cl');
-const sum_ncl = getVal('lt_debt') + getVal('severance');
-const total_liab = sum_cl + sum_ncl;
-const total_equity = getVal('capital_stock') + getVal('capital_surplus') + getVal('capital_adj') + getVal('retained_earnings');
-const total_liab_eq = total_liab + total_equity;
-setCell('sum_ca', sum_ca);
-setCell('sum_nca', sum_nca);
-setCell('total_assets', total_assets);
-setCell('sum_cl', sum_cl);
-setCell('sum_ncl', sum_ncl);
-setCell('total_liab', total_liab);
-setCell('total_equity', total_equity);
-setCell('total_liab_eq', total_liab_eq);
-// 3. 대차평균 검증
-const diff = total_assets - total_liab_eq;
-const alertBox = document.getElementById('balanceAlert');
-const msgEl = document.getElementById('balanceMsg');
-const diffEl = document.getElementById('balanceDiff');
-if (diff === 0) {
-alertBox.className = 'balance-status status-ok';
-msgEl.innerText = '✓ 대차평균의 원리 일치: 자산 총계와 부채 및 자본 총계가 일치합니다.';
+let rev = 0, cogs = 0, sgaTotal = 0;
+const sga = {}, assets = {}, liab = {}, equity = {};
+Object.entries(balances).forEach(([k, v]) => {
+const [code, name] = k.split("_");
+if (code.startsWith("40")) rev += -v;
+else if (code.startsWith("45")) cogs += v;
+else if (code.startsWith("8")) { sga[name] = v; sgaTotal += v; }
+else if (code.startsWith("1") || code.startsWith("20")) assets[name] = v;
+else if (code.startsWith("25") || code.startsWith("26")) liab[name] = -v;
+else if (code.startsWith("3")) equity[name] = -v;
+});
+const netIncome = rev - cogs - sgaTotal;
+equity["당기순이익(미처분이익잉여금)"] = (equity["당기순이익(미처분이익잉여금)"] || 0) + netIncome;
+if (currentTab === "IS") {
+container.innerHTML = <div class="space-y-2"> <div class="flex justify-between py-2 border-b font-bold"><span>Ⅰ. 매출액</span><span>${rev.toLocaleString()}원</span></div> <div class="flex justify-between py-2 border-b"><span>Ⅱ. 매출원가</span><span>${cogs.toLocaleString()}원</span></div> <div class="flex justify-between py-2 border-b font-bold text-blue-700"><span>Ⅲ. 매출총이익</span><span>${(rev - cogs).toLocaleString()}원</span></div> <div class="py-2 border-b"> <div class="font-bold mb-1">Ⅳ. 판매비와관리비 (${sgaTotal.toLocaleString()}원)</div> ${Object.entries(sga).map(([k, v]) =>- ${k}${v.toLocaleString()}원).join("")} </div> <div class="flex justify-between py-3 text-base font-extrabold text-emerald-700 bg-emerald-50 px-3 rounded-lg"> <span>Ⅴ. 당기순이익</span><span>${netIncome.toLocaleString()}원</span> </div> </div>;
 } else {
-alertBox.className = 'balance-status status-err';
-msgEl.innerText = '⚠ 대차불일치: 자산 총계와 부채·자본 총계가 다릅니다. 자본(이익잉여금 등) 항목을 확인하세요.';
+const assetSum = Object.values(assets).reduce((a, b) => a + b, 0);
+const liabSum = Object.values(liab).reduce((a, b) => a + b, 0);
+const eqSum = Object.values(equity).reduce((a, b) => a + b, 0);
+container.innerHTML = <div class="space-y-4"> <div> <div class="font-bold border-b pb-1 mb-1 flex justify-between text-blue-800"><span>자산 총계</span><span>${assetSum.toLocaleString()}원</span></div> ${Object.entries(assets).map(([k, v]) =>${k}${v.toLocaleString()}원).join("")} </div> <div> <div class="font-bold border-b pb-1 mb-1 flex justify-between text-rose-800"><span>부채 총계</span><span>${liabSum.toLocaleString()}원</span></div> ${Object.entries(liab).map(([k, v]) => ${k}${v.toLocaleString()}원).join("")} </div> <div> <div class="font-bold border-b pb-1 mb-1 flex justify-between text-emerald-800"><span>자본 총계</span><span>${eqSum.toLocaleString()}원</span></div> ${Object.entries(equity).map(([k, v]) => ${k}${v.toLocaleString()}원).join("")} </div> </div>;
 }
-diffEl.innerText = 차액: ${formatNum(diff)} 원;
 }
-function resetInputs() {
-if (!confirm('입력한 모든 금액을 초기화하시겠습니까?')) return;
-values = {};
-renderTables();
-calculate();
-}
-function exportCSV() {
-let csv = '\uFEFF구분,계정과목,금액(원)\n';
-const extractTable = (tableId, sheetName) => {
-document.querySelectorAll(#${tableId} tbody tr).forEach(tr => {
-const tds = tr.querySelectorAll('td');
-if (tds.length === 1) {
-csv += ${sheetName},"${tds[0].innerText}",\n;
-} else if (tds.length === 2) {
-const inp = tds[1].querySelector('input');
-const val = inp ? (inp.value || '0').replace(/,/g, '') : tds[1].innerText.replace(/,/g, '');
-csv += ${sheetName},"${tds[0].innerText}",${val}\n;
-}
-});
-};
-extractTable('bsTable', '재무상태표');
-extractTable('isTable', '손익계산서');
-const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-const link = document.createElement('a');
-link.href = URL.createObjectURL(blob);
-link.download = ${document.getElementById('entityName').value || '재무제표'}_표준재무제표.csv;
-link.click();
-}
-// 초기 실행
-renderTables();
-updateMeta();
-calculate();
